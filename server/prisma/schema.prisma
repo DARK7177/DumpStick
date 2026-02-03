@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client-js"
+  // output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Teacher {
+  teacher_id       String  @id @default(uuid())
+  teacher_name     String
+  teacher_email    String  @unique
+  teacher_password String
+  teacher_phone    String
+  teacher_dept     String
+  teacher_face     String?
+
+  courses           Course[]
+  sessions          AttendanceSession[]
+  marked_attendance AttendanceRecord[]  @relation("MarkedBy")
+}
+
+model Student {
+  student_id       String  @id @default(uuid())
+  student_rollno   String  @unique
+  student_name     String
+  student_details  String?
+  student_qrToken  String  @unique
+  student_qrImage  String?
+  student_dept     String
+  student_semester String
+  student_face     String
+  activeStatus     Boolean @default(true)
+
+  course_id String
+  course    Course @relation(fields: [course_id], references: [course_id])
+
+  attendance AttendanceRecord[]
+}
+
+model Course {
+  course_id       String @id @default(uuid())
+  course_code     String @unique
+  course_name     String
+  semester        String
+  department_name String
+
+  teacher_id String
+  teacher    Teacher @relation(fields: [teacher_id], references: [teacher_id])
+
+  student  Student[]
+  sessions AttendanceSession[]
+}
+
+model AttendanceSession {
+  session_id   String   @id @default(uuid())
+  session_date DateTime @default(now())
+  status       String
+
+  course_id  String
+  teacher_id String
+
+  course  Course  @relation(fields: [course_id], references: [course_id])
+  teacher Teacher @relation(fields: [teacher_id], references: [teacher_id])
+
+  records AttendanceRecord[]
+
+  @@unique([course_id, session_date])
+}
+
+model AttendanceRecord {
+  id       String   @id @default(uuid())
+  status   String
+  markedAt DateTime @default(now())
+
+  session_id String
+  student_id String
+  marked_by  String
+
+  session AttendanceSession @relation(fields: [session_id], references: [session_id])
+  student Student           @relation(fields: [student_id], references: [student_id])
+  teacher Teacher           @relation("MarkedBy", fields: [marked_by], references: [teacher_id])
+
+  @@unique([session_id, student_id])
+}
