@@ -70,3 +70,31 @@ exports.getStudentAttendance = (req, res) => {
         .then(records => res.json(records))
         .catch(err => res.status(400).json({ error: err.message }));
 };
+
+exports.getStudentAnalytics = async (req, res) => {
+    try {
+        const { student_id } = req.params;
+
+        const records = await prisma.attendanceRecord.findMany({
+            where: { student_id }
+        });
+
+        const total = records.length;
+        const present = records.filter(r => r.status === "present").length;
+        const absent = total - present;
+
+        const percentage = total > 0
+            ? ((present / total) * 100).toFixed(2)
+            : 0;
+
+        res.json({
+            total_sessions: total,
+            present,
+            absent,
+            attendance_percentage: percentage
+        });
+
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+};
